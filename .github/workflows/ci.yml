@@ -3,7 +3,24 @@ name: Bard CI
 on:
   push:
     branches: [main]
+    # Docs and licence text cannot break a build, and a screenshot proves
+    # nothing at build time. Keep lockfiles out of the list: yarn.lock is
+    # validated against bun.lock in the browser job.
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'LICENSES/**'
+      - 'THIRD_PARTY_NOTICES.md'
+      - '.gitignore'
+      - 'packaging/linux/screenshots/**'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'LICENSES/**'
+      - 'THIRD_PARTY_NOTICES.md'
+      - '.gitignore'
+      - 'packaging/linux/screenshots/**'
 
 permissions:
   contents: read
@@ -65,6 +82,24 @@ jobs:
           retention-days: 3
 
   windows:
+    # Every tree is natively validated exactly once:
+    # - a pull request runs the full set, unless Dependabot opened it (the
+    #   bot's monthly pull requests run the cheap set here and get their
+    #   native validation on the merge push instead);
+    # - a direct push to main runs the full set;
+    # - a squash merge ("… (#N)") re-commits the tree its pull-request run
+    #   just validated, so only secrets and browser run on that push —
+    #   except a dependency merge, whose pull request ran the cheap set
+    #   and which carries the native validation here.
+    # If main moved between a pull request's last run and its merge, the
+    # squash tree is not the tree that run tested; the next push or the
+    # release validation covers it.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'push' ||
+      github.event.head_commit == null ||
+      !contains(github.event.head_commit.message, '(#') ||
+      startsWith(github.event.head_commit.message, 'build(deps)'))
     runs-on: windows-latest
     timeout-minutes: 60
     permissions:
@@ -147,6 +182,16 @@ jobs:
           retention-days: 3
 
   linux:
+    # Same once-per-tree rule as the windows job: pull requests run the full
+    # set (Dependabot's run cheap), direct pushes run the full set, squash
+    # merges re-commit an already-validated tree, and dependency merges
+    # carry the native validation the bot's pull requests skipped.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'push' ||
+      github.event.head_commit == null ||
+      !contains(github.event.head_commit.message, '(#') ||
+      startsWith(github.event.head_commit.message, 'build(deps)'))
     # Pinned like every other job: the container below sets the ABI, and a
     # moving host image only adds ways for the build to fail.
     runs-on: ubuntu-24.04
