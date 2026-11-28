@@ -3,15 +3,18 @@ name: Bard CI
 on:
   push:
     branches: [main]
-    # Docs and licence text cannot break a build, and a screenshot proves
-    # nothing at build time. Keep lockfiles out of the list: yarn.lock is
-    # validated against bun.lock in the browser job.
+    # Docs and licence text cannot break a build, a screenshot proves
+    # nothing at build time, and the funding button is repository chrome.
+    # Keep lockfiles out of the list: yarn.lock is validated against
+    # bun.lock in the browser job.
     paths-ignore:
       - '**.md'
       - 'LICENSE'
       - 'LICENSES/**'
       - 'THIRD_PARTY_NOTICES.md'
       - '.gitignore'
+      - '.github/FUNDING.yml'
+      - 'docs/assets/**'
       - 'packaging/linux/screenshots/**'
   pull_request:
     paths-ignore:
@@ -20,6 +23,8 @@ on:
       - 'LICENSES/**'
       - 'THIRD_PARTY_NOTICES.md'
       - '.gitignore'
+      - '.github/FUNDING.yml'
+      - 'docs/assets/**'
       - 'packaging/linux/screenshots/**'
 
 permissions:
